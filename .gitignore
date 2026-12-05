@@ -19,3 +19,4 @@ backups/
 # Secretos y archivos generados
 .secret_key
 staticfiles/
+.railway/

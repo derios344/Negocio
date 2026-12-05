@@ -89,3 +89,22 @@ Variables para producción:
 Generar una clave: `python -c "import secrets; print(secrets.token_urlsafe(50))"`.
 
 Antes de publicar: `DJANGO_DEBUG=0 python manage.py check --deploy`, `python manage.py collectstatic`, servir `staticfiles/` desde el servidor web, backups automatizados y pruebas de restauración.
+
+### Despliegue en Railway
+
+El proyecto incluye un `Procfile` para iniciar en Railway. El proceso ejecuta las migraciones, recopila los archivos estáticos y arranca Gunicorn en el puerto asignado por la plataforma. WhiteNoise sirve los archivos estáticos recolectados.
+
+En Railway, agregá una base PostgreSQL al proyecto y asegurate de que su variable `DATABASE_URL` esté disponible para el servicio web (Railway puede ofrecerla como referencia, por ejemplo `${{Postgres.DATABASE_URL}}`). No uses el `db.sqlite3` del contenedor como almacenamiento de producción: el sistema de archivos del servicio puede ser efímero y perder datos durante despliegues o reinicios. SQLite se conserva como opción local.
+
+Configurá estas variables en **Service → Variables**:
+
+| Variable | Valor |
+|---|---|
+| `DJANGO_DEBUG` | `0` |
+| `DJANGO_SECRET_KEY` | Clave aleatoria generada con `python -c "import secrets; print(secrets.token_urlsafe(50))"` |
+| `DATABASE_URL` | URL de conexión de PostgreSQL de Railway |
+| `RAILWAY_PUBLIC_DOMAIN` | Dominio público asignado al servicio, por ejemplo `negocio-production-b3648808.up.railway.app` |
+
+Con `RAILWAY_PUBLIC_DOMAIN`, Django agrega el host permitido y el origen CSRF HTTPS de Railway, y confía en el encabezado HTTPS de su proxy. No es necesario activar manualmente `DJANGO_BEHIND_HTTPS_PROXY` para ese dominio. Si el entorno no expone automáticamente `RAILWAY_PUBLIC_DOMAIN`, definilo con el hostname público sin `https://`.
+
+Después del primer despliegue, creá el usuario encargado desde la consola del servicio con `python manage.py crear_usuario --encargado` o `python manage.py createsuperuser`. No compartas la URL de PostgreSQL ni la clave secreta. Verificá el arranque, el acceso HTTPS, los archivos CSS, una migración y el acceso a la base persistente antes de cargar datos reales.

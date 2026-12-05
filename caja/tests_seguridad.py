@@ -341,7 +341,8 @@ def _leer_settings(env_extra, tmpdir):
         "print(json.dumps({k: getattr(s, k, None) for k in ("
         "'DEBUG','ALLOWED_HOSTS','SECURE_SSL_REDIRECT','SESSION_COOKIE_SECURE',"
         "'CSRF_COOKIE_SECURE','SECURE_HSTS_SECONDS','CSRF_COOKIE_HTTPONLY',"
-        "'SECURE_PROXY_SSL_HEADER','CSRF_TRUSTED_ORIGINS','SECRET_KEY')}))"
+        "'SECURE_PROXY_SSL_HEADER','CSRF_TRUSTED_ORIGINS','SECRET_KEY',"
+        "'DATABASES','STATIC_ROOT','STORAGES')}, default=str))"
     )
     resultado = subprocess.run(
         [sys.executable, "-c", codigo], cwd=BASE_DIR, env=env,
@@ -388,6 +389,50 @@ class ConfiguracionProduccionTests(TestCase):
             self.assertEqual(cfg["SECURE_PROXY_SSL_HEADER"], ["HTTP_X_FORWARDED_PROTO", "https"])
             self.assertEqual(cfg["SECURE_HSTS_SECONDS"], 31536000)
             self.assertFalse((Path(tmp) / "clave").exists())
+
+    def test_configuracion_railway_usa_host_csrf_proxy_y_postgresql(self):
+        clave = "Railway-" + "aB3$xY9!kL" * 6
+        with tempfile.TemporaryDirectory() as tmp:
+            r = _leer_settings({
+                "DJANGO_DEBUG": "0",
+                "DJANGO_SECRET_KEY": clave,
+                "DATABASE_URL": "postgresql://app:secret@postgres.railway.internal:5432/negocio",
+                "RAILWAY_PUBLIC_DOMAIN": "negocio-production-b3648808.up.railway.app",
+            }, tmp)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            cfg = json.loads(r.stdout)
+            self.assertFalse(cfg["DEBUG"])
+            self.assertEqual(
+                cfg["ALLOWED_HOSTS"],
+                ["negocio-production-b3648808.up.railway.app"],
+            )
+            self.assertEqual(
+                cfg["CSRF_TRUSTED_ORIGINS"],
+                ["https://negocio-production-b3648808.up.railway.app"],
+            )
+            self.assertEqual(
+                cfg["SECURE_PROXY_SSL_HEADER"],
+                ["HTTP_X_FORWARDED_PROTO", "https"],
+            )
+            self.assertEqual(
+                cfg["DATABASES"]["default"]["ENGINE"],
+                "django.db.backends.postgresql",
+            )
+            self.assertEqual(
+                cfg["DATABASES"]["default"]["HOST"],
+                "postgres.railway.internal",
+            )
+
+    def test_sin_database_url_se_conserva_sqlite_local(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            r = _leer_settings({"DJANGO_DEBUG": "1"}, tmp)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            cfg = json.loads(r.stdout)
+            self.assertEqual(
+                cfg["DATABASES"]["default"]["ENGINE"],
+                "django.db.backends.sqlite3",
+            )
+            self.assertTrue(str(cfg["DATABASES"]["default"]["NAME"]).endswith("db.sqlite3"))
 
     def test_rechaza_la_clave_de_demo_y_claves_cortas(self):
         with tempfile.TemporaryDirectory() as tmp:
