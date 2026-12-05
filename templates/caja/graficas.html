@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Gráficas · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">INDICADORES DEL NEGOCIO</p><h1>Gráficas</h1><p class="muted mb-0">Ventas y movimientos de los últimos 7 días; stock actual de productos activos.</p></div>
+  <a class="btn btn-light" href="{% url 'dashboard' %}">Volver al inicio</a>
+</div>
+<div class="chart-grid">
+  <section class="section-card chart-card">
+    <div class="section-title"><h2>Ventas por día</h2><a href="{% url 'ventas' %}">Ver ventas</a></div>
+    <p class="muted chart-caption">Importe de ventas no anuladas</p>
+    <div class="bar-chart" role="img" aria-label="Gráfica de ventas por día">
+      {% for dia in ventas_grafica %}
+        <div class="chart-column">
+          <strong>${{ dia.total|floatformat:0 }}</strong>
+          <div class="chart-track"><div class="chart-bar sales-bar" style="height: {{ dia.altura }}%"></div></div>
+          <small>{{ dia.etiqueta }}</small>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="section-card chart-card">
+    <div class="section-title"><h2>Entradas y salidas de caja</h2><a href="{% url 'movimientos' %}">Ver caja</a></div>
+    <p class="muted chart-caption">Movimientos no anulados · últimos 7 días</p>
+    <div class="chart-legend"><span><i class="legend-entry"></i>Entradas</span><span><i class="legend-exit"></i>Salidas</span></div>
+    <div class="bar-chart" role="img" aria-label="Gráfica de entradas y salidas de caja por día">
+      {% for dia in movimientos_grafica %}
+        <div class="chart-column">
+          <div class="chart-pair">
+            <div class="chart-track"><div class="chart-bar entry-bar" style="height: {{ dia.altura_entradas }}%" title="Entradas ${{ dia.entradas|floatformat:2 }}"></div></div>
+            <div class="chart-track"><div class="chart-bar exit-bar" style="height: {{ dia.altura_salidas }}%" title="Salidas ${{ dia.salidas|floatformat:2 }}"></div></div>
+          </div>
+          <small>{{ dia.etiqueta }}</small>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="section-card chart-card chart-wide">
+    <div class="section-title"><h2>Stock actual</h2><a href="{% url 'productos' %}">Ver inventario</a></div>
+    <p class="muted chart-caption">Hasta 8 productos activos con mayor existencia</p>
+    {% for producto in productos_grafica %}
+      <div class="stock-chart-row">
+        <span title="{{ producto.nombre }}">{{ producto.nombre }}</span>
+        <div class="stock-track"><div class="stock-bar" style="width: {{ producto.altura_grafica }}%"></div></div>
+        <strong>{{ producto.stock|floatformat:2 }}</strong>
+      </div>
+    {% empty %}
+      <div class="empty-state"><strong>No hay productos activos</strong><p>Agregá productos para ver su stock.</p></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Cierre de caja · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CONTROL DIARIO</p><h1>Cierre de caja</h1><p class="muted mb-0">Compará el efectivo esperado con el que contaste.</p></div></div>
+<section class="section-card mb-3">
+  <h2 class="h5 mb-3">Efectivo registrado hoy</h2>
+  <p class="mb-3"><a href="{% url 'movimientos' %}">Ver todos los movimientos de caja →</a></p>
+  <div class="summary-line"><span>Entradas en efectivo</span><strong class="income">+${{ totales.efectivo_entradas|floatformat:2 }}</strong></div>
+  <div class="summary-line"><span>Salidas en efectivo</span><strong class="expense">−${{ totales.efectivo_salidas|floatformat:2 }}</strong></div>
+  <div class="summary-line total-line"><span>Variación neta de hoy</span><strong>${{ totales.efectivo_neto|floatformat:2 }}</strong></div>
+  <p class="muted small mt-2 mb-0">Este cálculo muestra la variación del día, no el saldo físico total. Para calcular el saldo esperado real hay que registrar el efectivo inicial.</p>
+</section>
+<section class="section-card">
+  <h2 class="h5">Contar efectivo</h2>
+  <p class="muted">Ingresá cuánto efectivo hay físicamente en la caja. El resultado compara el conteo con los movimientos del día y no se guarda como cierre histórico en esta versión.</p>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  <form method="post">{% csrf_token %}<label class="form-label" for="efectivo_real">Efectivo contado ($)</label><input class="form-control form-control-lg mb-3" id="efectivo_real" name="efectivo_real" type="number" min="0" step="0.01" inputmode="decimal" required><button class="btn btn-primary btn-lg w-100" type="submit">Comparar</button></form>
+  {% if efectivo_real != None %}
+    <div class="result-panel mt-3"><span>Efectivo contado</span><strong>${{ efectivo_real|floatformat:2 }}</strong><span>Diferencia frente a la variación neta del día</span><strong class="{% if diferencia < 0 %}expense{% else %}income{% endif %}">${{ diferencia|floatformat:2 }}</strong><small>Este resultado es orientativo hasta que se registre el efectivo inicial.</small></div>
+  {% endif %}
+</section>
+{% endblock %}

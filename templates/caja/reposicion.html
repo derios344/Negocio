@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Reposición · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">PRODUCCIÓN E INVENTARIO</p><h1>Reposición</h1><p class="muted mb-0">Usá existencias de un producto para producir uno o dos productos diferentes.</p></div>
+  <a class="btn btn-light" href="{% url 'productos' %}">Ver productos</a>
+</div>
+<div class="repo-layout mb-4">
+  <form method="post" class="section-card form-card">{% csrf_token %}
+    <h2 class="section-heading">Registrar producción</h2>
+    {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="mb-3">
+      <label class="form-label" for="buscar-origen">Buscar producto que se utiliza</label>
+      <input class="form-control mb-2" id="buscar-origen" type="search" placeholder="Escribí el nombre del producto" autocomplete="off" data-filter-select="id_producto_origen">
+      <label class="form-label" for="{{ form.producto_origen.id_for_label }}">{{ form.producto_origen.label }}</label>
+      {{ form.producto_origen }}
+      {% for error in form.producto_origen.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.cantidad_utilizada.id_for_label }}">{{ form.cantidad_utilizada.label }}</label>
+      {{ form.cantidad_utilizada }}
+      {% for error in form.cantidad_utilizada.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="buscar-destino">Buscar producto que se produce</label>
+      <input class="form-control mb-2" id="buscar-destino" type="search" placeholder="Escribí el nombre del producto" autocomplete="off" data-filter-select="id_producto_destino">
+      <label class="form-label" for="{{ form.producto_destino.id_for_label }}">{{ form.producto_destino.label }}</label>
+      {{ form.producto_destino }}
+      {% for error in form.producto_destino.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.cantidad_producida.id_for_label }}">{{ form.cantidad_producida.label }}</label>
+      {{ form.cantidad_producida }}
+      {% for error in form.cantidad_producida.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <hr class="form-divider">
+    <h3 class="section-heading">Segundo producto (opcional)</h3>
+    <div class="mb-3">
+      <label class="form-label" for="buscar-destino-2">Buscar segundo producto</label>
+      <input class="form-control mb-2" id="buscar-destino-2" type="search" placeholder="Escribí el nombre del producto" autocomplete="off" data-filter-select="id_producto_destino_2">
+      <label class="form-label" for="{{ form.producto_destino_2.id_for_label }}">{{ form.producto_destino_2.label }}</label>
+      {{ form.producto_destino_2 }}
+      <small class="field-help">{{ form.producto_destino_2.help_text }}</small>
+      {% for error in form.producto_destino_2.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="{{ form.cantidad_producida_2.id_for_label }}">{{ form.cantidad_producida_2.label }}</label>
+      {{ form.cantidad_producida_2 }}
+      {% for error in form.cantidad_producida_2.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+    </div>
+    <p class="field-help">La cantidad utilizada se descuenta una sola vez. Las cantidades producidas se suman a los productos elegidos.</p>
+    <button class="btn btn-primary btn-lg w-100" type="submit">Registrar reposición</button>
+  </form>
+  <section class="section-card">
+    <div class="section-title"><h2>Últimas reposiciones</h2></div>
+    {% for registro in historial %}
+      <div class="movement-row">
+        <div class="movement-icon income-bg">↗</div>
+        <div class="movement-info">
+          <strong>{{ registro.cantidad_utilizada|floatformat:2 }} {{ registro.producto_origen.nombre }} → {{ registro.cantidad_producida|floatformat:2 }} {{ registro.producto_destino.nombre }}{% if registro.producto_destino_2 %} + {{ registro.cantidad_producida_2|floatformat:2 }} {{ registro.producto_destino_2.nombre }}{% endif %}</strong>
+          <small>{{ registro.fecha|date:"d/m/Y H:i" }} · {{ registro.creado_por.get_full_name|default:registro.creado_por.username }}</small>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty-state"><span>↗</span><strong>Todavía no hay reposiciones</strong><p>Las producciones registradas aparecerán acá.</p></div>
+    {% endfor %}
+  </section>
+</div>
+<script>
+document.querySelectorAll("[data-filter-select]").forEach((input) => {
+  const select = document.getElementById(input.dataset.filterSelect);
+  input.addEventListener("input", () => {
+    const consulta = input.value.trim().toLocaleLowerCase();
+    Array.from(select.options).forEach((option) => {
+      option.hidden = option.value !== "" && !option.textContent.toLocaleLowerCase().includes(consulta);
+    });
+    if (select.selectedOptions[0]?.hidden) {
+      select.selectedIndex = 0;
+      select.dispatchEvent(new Event("change"));
+    }
+  });
+});
+</script>
+{% endblock %}

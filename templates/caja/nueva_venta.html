@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Nueva venta · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">PUNTO DE VENTA</p><h1>Nueva venta</h1><p class="muted mb-0">El stock se actualiza al confirmar el cobro.</p></div></div>
+<form method="post" class="sale-layout">{% csrf_token %}
+  <section class="section-card form-card">
+    <h2 class="section-heading">Productos</h2>
+    {{ item_forms.management_form }}
+    <div id="sale-items">
+      {% for item in item_forms %}
+      <div class="sale-item">
+        <div class="sale-field"><label class="form-label" for="{{ item.producto.id_for_label }}">Producto</label>{{ item.producto }}{% for error in item.producto.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+        <div class="sale-field quantity-field"><label class="form-label" for="{{ item.cantidad.id_for_label }}">Cantidad</label>{{ item.cantidad }}{% for error in item.cantidad.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+        <div class="delete-field">{{ item.DELETE }}<button type="button" class="remove-item" aria-label="Quitar producto">×</button></div>
+      </div>
+      {% endfor %}
+    </div>
+    <template id="empty-item">
+      <div class="sale-item">
+        <div class="sale-field"><label class="form-label" for="{{ item_forms.empty_form.producto.id_for_label }}">Producto</label>{{ item_forms.empty_form.producto }}</div>
+        <div class="sale-field quantity-field"><label class="form-label" for="{{ item_forms.empty_form.cantidad.id_for_label }}">Cantidad</label>{{ item_forms.empty_form.cantidad }}</div>
+        <div class="delete-field">{{ item_forms.empty_form.DELETE }}<button type="button" class="remove-item" aria-label="Quitar producto">×</button></div>
+      </div>
+    </template>
+    <button type="button" id="add-item" class="btn btn-light add-item">＋ Agregar otro producto</button>
+    {% for error in item_forms.non_form_errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+  </section>
+  <aside class="section-card sale-summary">
+    <h2 class="section-heading">Detalle del cobro</h2>
+    <div class="mb-3"><label class="form-label" for="{{ form.cliente.id_for_label }}">{{ form.cliente.label }}</label>{{ form.cliente }}{% for error in form.cliente.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+    <div class="mb-3"><label class="form-label" for="{{ form.metodo.id_for_label }}">{{ form.metodo.label }}</label>{{ form.metodo }}{% for error in form.metodo.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+    <div id="transfer-alias" class="field-help" hidden>Alias para transferencia: <strong>carla.877.rapo.mp</strong></div>
+    <div id="fiado-fields" hidden>
+      <div class="mb-3"><label class="form-label" for="{{ form.saldo_fiado.id_for_label }}">{{ form.saldo_fiado.label }}</label>{{ form.saldo_fiado }}<small class="field-help">Escribí la deuda que queda pendiente. Si lo dejás vacío, queda fiado el total.</small>{% for error in form.saldo_fiado.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.metodo_abono.id_for_label }}">{{ form.metodo_abono.label }}</label>{{ form.metodo_abono }}{% for error in form.metodo_abono.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+    </div>
+    <div class="sale-total"><span>Total</span><strong id="sale-total">$0,00</strong></div>
+      <p id="fiado-preview" class="field-help" hidden>Quedará pendiente <strong id="saldo-preview">$0,00</strong>.</p>
+      <p class="field-help">El total definitivo se calcula en el servidor con los precios vigentes.</p>
+    <button class="btn btn-primary btn-lg w-100" type="submit">Confirmar venta</button>
+    <a class="cancel-link" href="{% url 'ventas' %}">Cancelar</a>
+  </aside>
+</form>
+<script>
+(() => {
+  const container = document.getElementById("sale-items");
+  const totalForms = document.getElementById("id_items-TOTAL_FORMS");
+  const template = document.getElementById("empty-item");
+  const total = document.getElementById("sale-total");
+  const metodo = document.getElementById("id_metodo");
+  const transferAlias = document.getElementById("transfer-alias");
+  const fiadoFields = document.getElementById("fiado-fields");
+  const saldoFiado = document.getElementById("id_saldo_fiado");
+  const fiadoPreview = document.getElementById("fiado-preview");
+  const saldoPreview = document.getElementById("saldo-preview");
+  const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
+  function toggleFiado() {
+    transferAlias.hidden = metodo.value !== "TRANSFERENCIA";
+    fiadoFields.hidden = metodo.value !== "FIADO";
+    fiadoPreview.hidden = metodo.value !== "FIADO";
+    updateFiadoPreview();
+  }
+  function updateFiadoPreview() {
+    const saldo = saldoFiado.value === "" ? Number(total.dataset.amount || 0) : Number(saldoFiado.value);
+    saldoPreview.textContent = money.format(saldo);
+  }
+  function recalculate() {
+    let sum = 0;
+    const rows = container.querySelectorAll(".sale-item");
+    let visibleRows = 0;
+    rows.forEach((row) => {
+      if (row.hidden) return;
+      visibleRows += 1;
+      const select = row.querySelector("select");
+      const quantity = row.querySelector('input[name$="-cantidad"]');
+      const match = select?.selectedOptions[0]?.textContent.match(/\$\s*([\d.]+)/);
+      if (match && quantity?.value) sum += Number(match[1]) * Number(quantity.value);
+    });
+    rows.forEach((row) => {
+      const removeButton = row.querySelector(".remove-item");
+      if (removeButton && !row.hidden) {
+        removeButton.disabled = visibleRows <= 1;
+        removeButton.title = visibleRows <= 1
+          ? "La venta debe tener al menos un producto"
+          : "Quitar producto";
+      }
+    });
+    total.textContent = money.format(sum);
+    total.dataset.amount = sum.toFixed(2);
+    saldoFiado.max = sum.toFixed(2);
+    updateFiadoPreview();
+  }
+  document.getElementById("add-item").addEventListener("click", () => {
+    const index = Number(totalForms.value);
+    container.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__prefix__", index));
+    container.lastElementChild.dataset.formIndex = index;
+    totalForms.value = index + 1;
+    recalculate();
+  });
+  metodo.addEventListener("change", toggleFiado);
+  saldoFiado.addEventListener("input", updateFiadoPreview);
+  container.addEventListener("input", recalculate);
+  container.addEventListener("change", recalculate);
+  container.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const removeButton = target.closest(".remove-item");
+    if (!removeButton || removeButton.disabled) return;
+    const row = removeButton.closest(".sale-item");
+    const rowIndex = Number(row.dataset.formIndex);
+    if (row.dataset.formIndex !== undefined && rowIndex === Number(totalForms.value) - 1) {
+      row.remove();
+      totalForms.value = rowIndex;
+    } else {
+      const deletion = row.querySelector('input[name$="-DELETE"]');
+      if (!deletion) return;
+      deletion.checked = true;
+      row.hidden = true;
+    }
+    recalculate();
+  });
+  toggleFiado();
+  recalculate();
+})();
+</script>
+{% endblock %}

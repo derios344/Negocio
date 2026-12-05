@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0878e8">
+  <title>{% block title %}Caja del negocio{% endblock %}</title>
+  <link href="{% static 'caja/app.css' %}" rel="stylesheet">
+</head>
+<body>
+<header class="topbar">
+  <div class="container app-container d-flex align-items-center justify-content-between py-3">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">
+      <span class="brand-icon">N</span><span>Negocio</span>
+    </a>
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-light" type="submit">Salir</button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+<main class="container app-container py-4">
+  {% if messages %}
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="status">
+        {{ message }}        <a class="alert-close" href="{{ request.path }}" aria-label="Cerrar">×</a>
+      </div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+{% if user.is_authenticated %}
+<nav class="bottom-nav" aria-label="Navegación principal">
+  <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span>⌂</span>Inicio</a>
+  <a href="{% url 'nueva_venta' %}" class="{% if request.resolver_match.url_name == 'nueva_venta' or request.resolver_match.url_name == 'ventas' %}active{% endif %}"><span>＋</span>Vender</a>
+  <a href="{% url 'productos' %}" class="{% if request.resolver_match.url_name == 'productos' or request.resolver_match.url_name == 'nuevo_producto' or request.resolver_match.url_name == 'ajustar_stock' %}active{% endif %}"><span>▦</span>Productos</a>
+  <a href="{% url 'clientes' %}" class="{% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'nuevo_cliente' %}active{% endif %}"><span>♙</span>Clientes</a>
+  <a href="{% url 'fiados' %}" class="{% if request.resolver_match.url_name == 'fiados' or request.resolver_match.url_name == 'pagar_fiado' %}active{% endif %}"><span>$</span>Fiados</a>
+  <a href="{% url 'cierre_caja' %}" class="{% if request.resolver_match.url_name == 'cierre_caja' or request.resolver_match.url_name == 'movimientos' %}active{% endif %}"><span>▣</span>Caja</a>
+</nav>
+{% endif %}
+</body>
+</html>

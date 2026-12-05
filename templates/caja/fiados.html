@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Fiados · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">CUENTAS PENDIENTES</p><h1>Fiados</h1><p class="muted mb-0">Registrá abonos y consultá lo que debe cada cliente.</p></div></div>
+<section class="net-card mb-3">
+  <p class="mb-1">Total pendiente de cobro</p>
+  <div class="net-value">${{ saldo_pendiente|floatformat:2 }}</div>
+  <small>Los pagos se suman a caja cuando se registran.</small>
+</section>
+<section class="section-card">
+  {% for venta in deudas %}
+  <article class="debt-card">
+    <div class="debt-heading">
+      <div class="customer-avatar">{{ venta.cliente.nombre|first|upper }}</div>
+      <div class="movement-info"><strong>{{ venta.cliente.nombre }}</strong><small>Fiado #{{ venta.pk }} · {{ venta.fecha|date:"d/m/Y H:i" }}{% if venta.cliente.telefono %} · {{ venta.cliente.telefono }}{% endif %}</small></div>
+      <span class="status-pill status-low">Debe ${{ venta.saldo_fiado|floatformat:2 }}</span>
+    </div>
+    <div class="debt-detail"><span>Total fiado <strong>${{ venta.total|floatformat:2 }}</strong></span><span>Abonado <strong>${{ venta.importe_pagado|floatformat:2 }}</strong></span></div>
+    {% if venta.pagos_fiado.all %}
+    <details class="sale-detail"><summary>Ver abonos registrados</summary>
+      {% for pago in venta.pagos_fiado.all %}<small class="table-sub">${{ pago.importe|floatformat:2 }} · {{ pago.get_metodo_display }} · {{ pago.fecha|date:"d/m/Y H:i" }} · {{ pago.creado_por.username }}</small>{% endfor %}
+    </details>
+    {% endif %}
+    <form method="post" action="{% url 'pagar_fiado' venta.pk %}" class="debt-payment">
+      {% csrf_token %}
+      <div><label class="form-label" for="importe-{{ venta.pk }}">Registrar abono</label><input class="form-control" id="importe-{{ venta.pk }}" name="importe" type="number" min="0.01" max="{{ venta.saldo_fiado|stringformat:'f' }}" step="0.01" placeholder="Importe" required></div>
+      <div><label class="form-label" for="metodo-{{ venta.pk }}">Medio de pago</label><select class="form-select" id="metodo-{{ venta.pk }}" name="metodo" required>{% for value,label in form.fields.metodo.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <button class="btn btn-primary" type="submit">Guardar abono</button>
+    </form>
+  </article>
+  {% empty %}
+  <div class="empty-state"><strong>No hay fiados pendientes</strong><p>Las ventas que registres como fiado aparecerán acá.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

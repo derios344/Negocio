@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Ingresar · Negocio{% endblock %}
+{% block content %}
+<section class="login-wrap">
+  <div class="login-card">
+    <div class="login-mark">N</div>
+    <h1 class="h3 text-center mt-3">Caja del negocio</h1>
+    <p class="muted text-center mb-4">Ingresá para administrar ventas, inventario y caja.</p>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <div class="mb-3">
+        <label for="username" class="form-label">Usuario</label>
+        <input class="form-control form-control-lg" id="username" name="username" autocomplete="username" required autofocus>
+      </div>
+      <div class="mb-4">
+        <label for="password" class="form-label">Contraseña</label>
+        <input class="form-control form-control-lg" id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-lg w-100" type="submit">Ingresar</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

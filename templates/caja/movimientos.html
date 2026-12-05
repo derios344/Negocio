@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Movimientos · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">HISTORIAL</p><h1>Movimientos</h1><p class="muted mb-0">Últimos 250 registros, incluidos los anulados.</p></div><a class="btn btn-primary" href="{% url 'nuevo_movimiento' %}">+ Nuevo</a></div>
+<section class="section-card mb-3">
+  <form method="get" class="filter-grid">
+    <div><label class="form-label" for="tipo">Tipo</label><select class="form-select" name="tipo" id="tipo"><option value="">Todos</option>{% for value,label in tipos %}<option value="{{ value }}" {% if tipo_seleccionado == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label class="form-label" for="metodo">Medio</label><select class="form-select" name="metodo" id="metodo"><option value="">Todos</option>{% for value,label in metodos %}<option value="{{ value }}" {% if metodo_seleccionado == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label class="form-label" for="fecha">Fecha</label><input class="form-control" type="date" name="fecha" id="fecha" value="{{ fecha_seleccionada }}"></div>
+    <button class="btn btn-outline-primary" type="submit">Filtrar</button>
+  </form>
+</section>
+<section class="section-card">
+  {% for m in movimientos %}
+  <div class="movement-row {% if m.anulado %}is-void{% endif %}">
+    <div class="movement-icon {% if m.tipo == 'ENTRADA' %}income-bg{% else %}expense-bg{% endif %}">{% if m.tipo == 'ENTRADA' %}+{% else %}−{% endif %}</div>
+    <div class="movement-info"><strong>{{ m.get_tipo_display }}{% if m.anulado %} · ANULADO{% endif %}</strong><small>{{ m.fecha|date:"d/m/Y H:i" }} · {{ m.get_metodo_display }}{% if m.descripcion %} · {{ m.descripcion }}{% endif %}</small><small>Registró: {{ m.creado_por.username }}{% if m.anulado %} · Motivo: {{ m.motivo_anulacion }}{% endif %}</small>
+    {% if perms.caja.change_movimiento and not m.anulado and not m.retiro_mensual %}<details class="void-details"><summary>Anular movimiento</summary><form method="post" action="{% url 'anular_movimiento' m.pk %}" class="mt-2">{% csrf_token %}<label class="form-label" for="motivo-{{ m.pk }}">Motivo</label><input class="form-control mb-2" id="motivo-{{ m.pk }}" name="motivo" maxlength="180" required><button class="btn btn-sm btn-outline-danger" type="submit">Confirmar anulación</button></form></details>{% endif %}
+    </div>
+    <div class="movement-amount {% if m.tipo == 'ENTRADA' %}income{% else %}expense{% endif %}">{% if m.tipo == 'SALIDA' %}−{% else %}+{% endif %}${{ m.importe|floatformat:2 }}</div>
+  </div>
+  {% empty %}<div class="empty-state"><strong>No hay resultados</strong><p>Probá cambiar los filtros o registrá un movimiento.</p></div>{% endfor %}
+</section>
+{% endblock %}

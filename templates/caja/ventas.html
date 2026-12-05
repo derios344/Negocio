@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Ventas · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">OPERACIONES</p><h1>Ventas</h1><p class="muted mb-0">Últimas 250 ventas registradas.</p></div><a class="btn btn-primary" href="{% url 'nueva_venta' %}">＋ Nueva venta</a></div>
+<section class="section-card table-card">
+  <div class="table-scroll"><table class="data-table">
+    <thead><tr><th>N.º / Fecha</th><th>Cliente</th><th>Medio de pago</th><th>Total</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for venta in ventas %}
+    <tr>
+      <td>
+        <strong>#{{ venta.pk }}</strong><small class="table-sub">{{ venta.fecha|date:"d/m/Y H:i" }} · {{ venta.creado_por.username }}</small>
+        <details class="sale-detail"><summary>Ver artículos</summary>{% for item in venta.items.all %}<small class="table-sub">{{ item.cantidad|floatformat:2 }} × {{ item.nombre_producto|default:item.producto.nombre }} · ${{ item.subtotal|floatformat:2 }}</small>{% endfor %}</details>
+      </td>
+      <td>{{ venta.cliente|default:"Consumidor final" }}</td>
+      <td>{{ venta.get_metodo_display }}</td>
+      <td><strong>${{ venta.total|floatformat:2 }}</strong></td>
+      <td>
+        {% if venta.anulada %}
+          <span class="status-pill status-off">Anulada</span><small class="table-sub">{{ venta.motivo_anulacion }}</small>
+        {% elif venta.metodo == "FIADO" %}
+          {% if venta.saldo_fiado > 0 %}<span class="status-pill status-low">Fiado</span><small class="table-sub">Pendiente: ${{ venta.saldo_fiado|floatformat:2 }}</small><a class="row-edit" href="{% url 'fiados' %}">Ver cuenta</a>
+          {% else %}<span class="status-pill status-ok">Fiado cobrado</span>{% endif %}
+          {% if venta.importe_pagado == 0 %}
+            {% if perms.caja.change_venta %}<details class="void-details"><summary>Anular venta</summary><form method="post" action="{% url 'anular_venta' venta.pk %}" class="mt-2">{% csrf_token %}<input class="form-control mb-2" name="motivo" maxlength="180" placeholder="Motivo de anulación" required><button class="btn btn-sm btn-outline-danger" type="submit">Confirmar</button></form></details>{% endif %}
+          {% endif %}
+        {% else %}
+          <span class="status-pill status-ok">Completada</span>
+          {% if perms.caja.change_venta %}<details class="void-details"><summary>Anular venta</summary><form method="post" action="{% url 'anular_venta' venta.pk %}" class="mt-2">{% csrf_token %}<input class="form-control mb-2" name="motivo" maxlength="180" placeholder="Motivo de anulación" required><button class="btn btn-sm btn-outline-danger" type="submit">Confirmar</button></form></details>{% endif %}
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="5"><div class="empty-state"><strong>No hay ventas registradas</strong><p>Cuando completes una venta, aparecerá acá.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Nuevo movimiento · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">REGISTRO</p><h1>Nuevo movimiento</h1><p class="muted mb-0">Completá los datos y guardá.</p></div></div>
+<section class="section-card form-card">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="mb-4"><label class="form-label" for="{{ form.tipo.id_for_label }}">Tipo de movimiento</label>{{ form.tipo }}{{ form.tipo.errors }}</div>
+    <div class="mb-4"><label class="form-label" for="{{ form.importe.id_for_label }}">Importe ($)</label>{{ form.importe }}{{ form.importe.errors }}</div>
+    <div class="mb-4"><label class="form-label" for="{{ form.metodo.id_for_label }}">¿Cómo se pagó o cobró?</label>{{ form.metodo }}{{ form.metodo.errors }}</div>
+    <div class="mb-4"><label class="form-label" for="{{ form.descripcion.id_for_label }}">Descripción <span class="muted">(opcional)</span></label>{{ form.descripcion }}{{ form.descripcion.errors }}</div>
+    <div class="form-actions"><a class="btn btn-light btn-lg" href="{% url 'dashboard' %}">Cancelar</a><button class="btn btn-primary btn-lg flex-grow-1" type="submit">Guardar movimiento</button></div>
+  </form>
+</section>
+{% endblock %}

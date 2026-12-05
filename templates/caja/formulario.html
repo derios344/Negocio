@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">GESTIÓN DEL NEGOCIO</p><h1>{{ titulo }}</h1></div></div>
+<section class="section-card form-card">
+  <form method="post">{% csrf_token %}
+    {% for field in form %}
+      <div class="mb-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>
+    {% endfor %}
+    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <div class="form-actions"><a class="btn btn-light btn-lg" href="{% url volver %}">Cancelar</a><button class="btn btn-primary btn-lg flex-grow-1" type="submit">Guardar</button></div>
+  </form>
+</section>
+{% endblock %}

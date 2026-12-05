@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Clientes · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">RELACIONES</p><h1>Clientes</h1><p class="muted mb-0">Contactos asociados a tus ventas.</p></div><a class="btn btn-primary" href="{% url 'nuevo_cliente' %}">＋ Agregar cliente</a></div>
+<section class="section-card">
+  <form method="get" class="search-form mb-3"><input class="form-control" type="search" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre o teléfono"><button class="btn btn-outline-primary" type="submit">Buscar</button></form>
+  {% for cliente in clientes %}
+  <div class="customer-row"><div class="customer-avatar">{{ cliente.nombre|first|upper }}</div><div class="movement-info"><strong>{{ cliente.nombre }}</strong><small>{{ cliente.telefono|default:"Sin teléfono" }}{% if cliente.email %} · {{ cliente.email }}{% endif %}</small></div><span class="status-pill status-ok">{{ cliente.ventas.count }} ventas</span></div>
+  {% empty %}<div class="empty-state"><strong>Aún no hay clientes</strong><p>Podés registrar ventas sin asociar un cliente.</p></div>{% endfor %}
+</section>
+{% endblock %}

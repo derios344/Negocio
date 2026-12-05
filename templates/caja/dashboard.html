@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Resumen de hoy · Negocio{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">RESUMEN DE TU NEGOCIO</p><h1>Hola, {{ user.first_name|default:user.username }}</h1><p class="muted mb-0">{{ fecha_hoy|date:"l d \d\e F" }}</p></div>
+  <a class="btn btn-primary" href="{% url 'nueva_venta' %}">＋ Nueva venta</a>
+</div>
+<section class="net-card mb-3">
+  <p class="mb-1">Balance total de caja</p>
+  <div class="net-value {% if saldo_total < 0 %}negative{% endif %}">${{ saldo_total|floatformat:2 }}</div>
+  <small>Desde el inicio del registro: cobros recibidos menos gastos · no incluye fiados pendientes</small>
+</section>
+<div class="row g-3 mb-4">
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Ventas brutas esta semana</span><div class="metric-value income">${{ ventas_semana|floatformat:2 }}</div></div></div>
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Ventas brutas este mes</span><div class="metric-value income">${{ ventas_mes|floatformat:2 }}</div></div></div>
+  <div class="col-6"><a class="metric-card metric-link" href="{% url 'fiados' %}"><span class="metric-label">Fiado pendiente</span><div class="metric-value">${{ fiado_pendiente|floatformat:2 }}</div><small>{{ fiados_abiertos }} cuentas abiertas · ver fiados →</small></a></div>
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Balance de hoy</span><div class="metric-value">${{ totales.neto|floatformat:2 }}</div><small>{{ ventas_hoy }} ventas completadas, sin anuladas</small></div></div>
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Entradas</span><div class="metric-value income">${{ totales.entradas|floatformat:2 }}</div></div></div>
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Salidas</span><div class="metric-value expense">${{ totales.salidas|floatformat:2 }}</div></div></div>
+  <div class="col-6"><div class="metric-card"><span class="metric-label">Efectivo neto</span><div class="metric-value">${{ totales.efectivo_neto|floatformat:2 }}</div><small>Entradas: ${{ totales.efectivo_entradas|floatformat:2 }} · salidas: ${{ totales.efectivo_salidas|floatformat:2 }}</small></div></div>
+  <div class="col-6"><a class="metric-card metric-link" href="{% url 'productos' %}"><span class="metric-label">Productos con stock bajo</span><div class="metric-value">{{ productos_bajos }}</div><small>Ver inventario →</small></a></div>
+</div>
+<div class="action-grid mb-4">
+  <a class="action-btn action-income" href="{% url 'nueva_venta' %}"><span class="action-symbol">＋</span><span><strong>Registrar venta</strong><small>Cobrar productos</small></span></a>
+  <a class="action-btn action-expense" href="{% url 'nuevo_movimiento' %}?tipo=SALIDA"><span class="action-symbol">−</span><span><strong>Registrar gasto</strong><small>Anotar una salida</small></span></a>
+  <a class="action-btn action-expense" href="{% url 'reposicion' %}"><span class="action-symbol">↗</span><span><strong>Reposición</strong><small>Producir y actualizar stock</small></span></a>
+  <a class="action-btn action-income" href="{% url 'graficas' %}"><span class="action-symbol">▥</span><span><strong>Ver gráficas</strong><small>Visualizar el negocio</small></span></a>
+</div>
+<section class="section-card">
+  <div class="section-title"><h2>Actividad reciente</h2><a href="{% url 'ventas' %}">Ver ventas</a></div>
+  {% for m in recientes %}
+    <div class="movement-row {% if m.anulado %}is-void{% endif %}">
+      <div class="movement-icon {% if m.tipo == 'ENTRADA' %}income-bg{% else %}expense-bg{% endif %}">{% if m.tipo == 'ENTRADA' %}+{% else %}−{% endif %}</div>
+      <div class="movement-info"><strong>{{ m.get_tipo_display }}{% if m.anulado %} · Anulado{% endif %}</strong><small>{{ m.descripcion|default:m.get_metodo_display }} · {{ m.fecha|date:"H:i" }}</small></div>
+      <div class="movement-amount {% if m.tipo == 'ENTRADA' %}income{% else %}expense{% endif %}">{% if m.tipo == 'SALIDA' %}−{% else %}+{% endif %}${{ m.importe|floatformat:2 }}</div>
+    </div>
+  {% empty %}
+    <div class="empty-state"><span>▤</span><strong>Todavía no hay movimientos</strong><p>Cuando registres un cobro o gasto, aparecerá acá.</p></div>
+  {% endfor %}
+</section>
+<section class="section-card mt-3">
+  <div class="section-title"><h2>Retiro mensual (8%)</h2></div>
+  {% if retiro_mensual %}
+    <p class="mb-0">Este mes ya retiraste <strong>${{ retiro_mensual.importe|floatformat:2 }}</strong>. Se calculó sobre un saldo de ${{ retiro_mensual.saldo_base|floatformat:2 }}.</p>
+  {% else %}
+    <p>Saldo disponible: <strong>${{ saldo_total|floatformat:2 }}</strong> · 8% estimado: <strong>${{ retiro_estimado|floatformat:2 }}</strong>.</p>
+    {% if retiro_habilitado and retiro_estimado > 0 and not perms.caja.add_retiromensual %}
+      <small class="muted">Solo un encargado puede confirmar el retiro mensual.</small>
+    {% elif retiro_habilitado and retiro_estimado > 0 %}
+      <form method="post" action="{% url 'retiro_mensual' %}" class="d-flex flex-wrap align-items-end monthly-withdrawal-form">
+        {% csrf_token %}
+        <div>
+          <label class="form-label" for="metodo-retiro">Medio de pago</label>
+          <select class="form-select form-select-sm" id="metodo-retiro" name="metodo" required>
+            <option value="">Elegir medio</option>
+            <option value="EFECTIVO">Efectivo</option>
+            <option value="TRANSFERENCIA">Transferencia</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Retirar ${{ retiro_estimado|floatformat:2 }}</button>
+      </form>
+    {% elif retiro_habilitado %}
+      <small class="muted">No hay saldo positivo suficiente para registrar el retiro.</small>
+    {% else %}
+      <small class="muted">Podés confirmar este retiro desde el día 11. Al confirmarlo, se registrará como salida y reducirá el balance de caja.</small>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
