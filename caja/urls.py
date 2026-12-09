@@ -7,7 +7,6 @@ urlpatterns = [
     path("reposicion/", views.nueva_reposicion, name="reposicion"),
     path("movimientos/", views.movimientos, name="movimientos"),
     path("movimientos/nuevo/", views.nuevo_movimiento, name="nuevo_movimiento"),
-    path("retiro-mensual/", views.retirar_porcentaje_mensual, name="retiro_mensual"),
     path("movimientos/<int:pk>/anular/", views.anular_movimiento, name="anular_movimiento"),
     path("caja/cierre/", views.cierre_caja, name="cierre_caja"),
     path("productos/", views.productos, name="productos"),

@@ -12,7 +12,7 @@ from django.urls import reverse
 from .permisos import asegurar_grupo_encargados
 from .forms import MovimientoForm, PagoFiadoForm, VentaForm
 from .models import (
-    Cliente, Movimiento, PagoFiado, Producto, Reposicion, RetiroMensual, Venta,
+    Cliente, Movimiento, PagoFiado, Producto, Reposicion, Venta,
 )
 
 
@@ -213,110 +213,6 @@ class VentaTests(TestCase):
             sum(dia["entradas"] for dia in respuesta.context["movimientos_grafica"]),
             Decimal("250.00"),
         )
-
-    def test_dashboard_calcula_retiro_del_ocho_por_ciento_sobre_saldo_disponible(self):
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.ENTRADA,
-            importe=Decimal("1000.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.SALIDA,
-            importe=Decimal("200.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 10)):
-            respuesta = self.client.get(reverse("dashboard"))
-
-        self.assertEqual(respuesta.context["retiro_estimado"], Decimal("64.00"))
-        self.assertFalse(respuesta.context["retiro_habilitado"])
-        self.assertContains(respuesta, "$64,00")
-        self.assertNotContains(respuesta, "Confirmar retiro")
-
-    def test_retiro_mensual_confirmado_se_registra_como_salida_y_reduce_saldo(self):
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.ENTRADA,
-            importe=Decimal("1000.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 11)):
-            respuesta = self.client.post(
-                reverse("retiro_mensual"), {"metodo": "TRANSFERENCIA"},
-            )
-
-        self.assertRedirects(respuesta, reverse("dashboard"))
-        retiro = RetiroMensual.objects.get()
-        self.assertEqual(retiro.periodo, date(2026, 10, 1))
-        self.assertEqual(retiro.saldo_base, Decimal("1000.00"))
-        self.assertEqual(retiro.importe, Decimal("80.00"))
-        self.assertEqual(retiro.movimiento.tipo, Movimiento.Tipo.SALIDA)
-        self.assertEqual(retiro.movimiento.metodo, Movimiento.Metodo.TRANSFERENCIA)
-        self.assertEqual(retiro.movimiento.creado_por, self.usuario)
-        anular = self.client.post(
-            reverse("anular_movimiento", args=[retiro.movimiento.pk]),
-            {"motivo": "Intento de anulación"},
-        )
-        self.assertRedirects(anular, reverse("movimientos"))
-        retiro.movimiento.refresh_from_db()
-        self.assertFalse(retiro.movimiento.anulado)
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 11)):
-            respuesta_dashboard = self.client.get(reverse("dashboard"))
-        self.assertEqual(respuesta_dashboard.context["saldo_total"], Decimal("920.00"))
-
-    def test_retiro_mensual_solo_se_puede_registrar_una_vez_por_mes(self):
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.ENTRADA,
-            importe=Decimal("1000.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 11)):
-            self.client.post(reverse("retiro_mensual"), {"metodo": "EFECTIVO"})
-            segunda_respuesta = self.client.post(
-                reverse("retiro_mensual"), {"metodo": "EFECTIVO"},
-            )
-
-        self.assertRedirects(segunda_respuesta, reverse("dashboard"))
-        self.assertEqual(RetiroMensual.objects.count(), 1)
-        self.assertEqual(Movimiento.objects.filter(tipo=Movimiento.Tipo.SALIDA).count(), 1)
-
-    def test_retiro_mensual_rechaza_fecha_temprana_medio_invalido_y_sin_saldo(self):
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 10)):
-            temprano = self.client.post(
-                reverse("retiro_mensual"), {"metodo": "EFECTIVO"},
-            )
-        self.assertRedirects(temprano, reverse("dashboard"))
-        self.assertFalse(RetiroMensual.objects.exists())
-        self.assertFalse(Movimiento.objects.exists())
-
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.ENTRADA,
-            importe=Decimal("100.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.SALIDA,
-            importe=Decimal("100.00"),
-            metodo=Movimiento.Metodo.EFECTIVO,
-            creado_por=self.usuario,
-        )
-        with patch("caja.views.timezone.localdate", return_value=date(2026, 10, 11)):
-            medio_invalido = self.client.post(
-                reverse("retiro_mensual"), {"metodo": "TARJETA"},
-            )
-            sin_saldo = self.client.post(
-                reverse("retiro_mensual"), {"metodo": "EFECTIVO"},
-            )
-        self.assertRedirects(medio_invalido, reverse("dashboard"))
-        self.assertRedirects(sin_saldo, reverse("dashboard"))
-        self.assertFalse(RetiroMensual.objects.exists())
-        self.assertEqual(Movimiento.objects.count(), 2)
 
     def test_ajuste_stock_permite_quitar_existencias(self):
         respuesta = self.client.post(

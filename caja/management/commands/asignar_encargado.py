@@ -7,7 +7,7 @@ from caja.permisos import asegurar_grupo_encargados
 class Command(BaseCommand):
     help = (
         "Agrega (o quita con --quitar) un usuario al grupo Encargados, que puede "
-        "anular ventas y movimientos, confirmar el retiro mensual, editar "
+        "anular ventas y movimientos, editar "
         "productos y ajustar stock."
     )
 

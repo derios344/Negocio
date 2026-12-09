@@ -17,14 +17,12 @@ GRUPO_ENCARGADOS = "Encargados"
 
 PERM_ANULAR_VENTA = "caja.change_venta"
 PERM_ANULAR_MOVIMIENTO = "caja.change_movimiento"
-PERM_RETIRO_MENSUAL = "caja.add_retiromensual"
 PERM_EDITAR_PRODUCTO = "caja.change_producto"
 PERM_AJUSTAR_STOCK = "caja.add_ajustestock"
 
 PERMISOS_ENCARGADO = (
     PERM_ANULAR_VENTA,
     PERM_ANULAR_MOVIMIENTO,
-    PERM_RETIRO_MENSUAL,
     PERM_EDITAR_PRODUCTO,
     PERM_AJUSTAR_STOCK,
 )

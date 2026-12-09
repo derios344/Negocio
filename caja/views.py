@@ -9,7 +9,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import DecimalField, F, Q, Sum, Value
 from django.forms import inlineformset_factory
 from django.http import HttpResponseBadRequest
@@ -28,11 +28,11 @@ from .forms import (
     ItemVentaForm, MovimientoForm, PagoFiadoForm, ProductoForm, ReposicionForm, VentaForm,
 )
 from .models import (
-    Cliente, ItemVenta, Movimiento, PagoFiado, Producto, Reposicion, RetiroMensual, Venta,
+    Cliente, ItemVenta, Movimiento, PagoFiado, Producto, Reposicion, Venta,
 )
 from .permisos import (
     PERM_AJUSTAR_STOCK, PERM_ANULAR_MOVIMIENTO, PERM_ANULAR_VENTA,
-    PERM_EDITAR_PRODUCTO, PERM_RETIRO_MENSUAL, requiere_permiso,
+    PERM_EDITAR_PRODUCTO, requiere_permiso,
 )
 
 logger = logging.getLogger("caja.seguridad")
@@ -96,11 +96,6 @@ def dashboard(request):
     ventas_activas = Venta.objects.filter(anulada=False)
     fiados_abiertos = _fiados_abiertos()
     fiado_pendiente = fiados_abiertos.aggregate(total=Sum(F("total") - F("importe_pagado")))["total"] or Decimal("0.00")
-    periodo_retiro = timezone.localdate().replace(day=1)
-    retiro_mensual = RetiroMensual.objects.filter(periodo=periodo_retiro).first()
-    retiro_estimado = (
-        max(saldo_total, Decimal("0.00")) * Decimal("0.08")
-    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return render(request, "caja/dashboard.html", {
         "totales": totales, "recientes": recientes, "fecha_hoy": timezone.localdate(),
         "ventas_hoy": Venta.objects.filter(fecha__gte=inicio, fecha__lt=fin, anulada=False).count(),
@@ -110,9 +105,6 @@ def dashboard(request):
         "ventas_mes": ventas_activas.filter(fecha__gte=inicio_mes, fecha__lt=fin_periodo).aggregate(total=Sum("total"))["total"] or Decimal("0.00"),
         "fiados_abiertos": fiados_abiertos.count(),
         "fiado_pendiente": fiado_pendiente,
-        "retiro_mensual": retiro_mensual,
-        "retiro_estimado": retiro_estimado,
-        "retiro_habilitado": timezone.localdate().day >= 11 and retiro_mensual is None,
     })
 
 
@@ -197,9 +189,7 @@ def _fiados_abiertos():
 
 @login_required
 def movimientos(request):
-    qs = Movimiento.objects.select_related(
-        "creado_por", "anulado_por", "retiro_mensual",
-    )
+    qs = Movimiento.objects.select_related("creado_por", "anulado_por")
     tipo = request.GET.get("tipo", "")
     metodo = request.GET.get("metodo", "")
     fecha = request.GET.get("fecha", "")
@@ -241,70 +231,12 @@ def nuevo_movimiento(request):
 
 @login_required
 @require_POST
-@requiere_permiso(PERM_RETIRO_MENSUAL, "dashboard")
-def retirar_porcentaje_mensual(request):
-    hoy = timezone.localdate()
-    if hoy.day < 11:
-        messages.error(request, "El retiro mensual se puede confirmar a partir del día 11.")
-        return redirect("dashboard")
-
-    metodo = request.POST.get("metodo", "")
-    if metodo not in Movimiento.Metodo.values:
-        messages.error(request, "Elegí un medio de pago válido para el retiro.")
-        return redirect("dashboard")
-
-    periodo = hoy.replace(day=1)
-    try:
-        with transaction.atomic():
-            if RetiroMensual.objects.filter(periodo=periodo).exists():
-                messages.info(request, "El retiro mensual de este mes ya fue registrado.")
-                return redirect("dashboard")
-
-            saldo_base = _totales(Movimiento.objects.all())["neto"]
-            importe = (
-                max(saldo_base, Decimal("0.00")) * Decimal("0.08")
-            ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            if importe <= 0:
-                messages.error(request, "No hay saldo disponible para registrar un retiro.")
-                return redirect("dashboard")
-
-            movimiento = Movimiento.objects.create(
-                tipo=Movimiento.Tipo.SALIDA,
-                importe=importe,
-                metodo=metodo,
-                descripcion=f"Retiro mensual 8% · {periodo:%m/%Y}",
-                creado_por=request.user,
-            )
-            RetiroMensual.objects.create(
-                periodo=periodo,
-                saldo_base=saldo_base,
-                importe=importe,
-                movimiento=movimiento,
-            )
-    except IntegrityError:
-        if not RetiroMensual.objects.filter(periodo=periodo).exists():
-            raise
-        messages.info(request, "El retiro mensual de este mes ya fue registrado.")
-        return redirect("dashboard")
-
-    messages.success(
-        request,
-        f"Retiro mensual de ${importe:.2f} registrado como salida de caja.",
-    )
-    return redirect("dashboard")
-
-
-@login_required
-@require_POST
 @requiere_permiso(PERM_ANULAR_MOVIMIENTO, "movimientos")
 def anular_movimiento(request, pk):
     movimiento = get_object_or_404(Movimiento, pk=pk)
     if movimiento.venta_id:
         messages.error(request, "Las ventas se anulan desde el historial de ventas para restaurar el stock.")
         return redirect("ventas")
-    if RetiroMensual.objects.filter(movimiento=movimiento).exists():
-        messages.error(request, "Los retiros mensuales no se pueden anular desde movimientos.")
-        return redirect("movimientos")
     if movimiento.anulado:
         messages.info(request, "Este movimiento ya estaba anulado.")
         return redirect("movimientos")

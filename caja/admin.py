@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import (
     AjusteStock, Cliente, ItemVenta, Movimiento, PagoFiado, Producto, Reposicion,
-    RetiroMensual, Venta,
+    Venta,
 )
 
 
@@ -26,12 +26,6 @@ class MovimientoAdmin(SoloLecturaMixin, admin.ModelAdmin):
     search_fields = ("descripcion", "creado_por__username")
     readonly_fields = ("fecha", "creado_por", "anulado_por", "fecha_anulacion")
     date_hierarchy = "fecha"
-
-
-@admin.register(RetiroMensual)
-class RetiroMensualAdmin(SoloLecturaMixin, admin.ModelAdmin):
-    list_display = ("periodo", "saldo_base", "importe", "movimiento")
-    readonly_fields = ("periodo", "saldo_base", "importe", "movimiento")
 
 
 @admin.register(Producto)

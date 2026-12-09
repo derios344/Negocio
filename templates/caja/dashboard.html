@@ -38,32 +38,4 @@
     <div class="empty-state"><span>▤</span><strong>Todavía no hay movimientos</strong><p>Cuando registres un cobro o gasto, aparecerá acá.</p></div>
   {% endfor %}
 </section>
-<section class="section-card mt-3">
-  <div class="section-title"><h2>Retiro mensual (8%)</h2></div>
-  {% if retiro_mensual %}
-    <p class="mb-0">Este mes ya retiraste <strong>${{ retiro_mensual.importe|floatformat:2 }}</strong>. Se calculó sobre un saldo de ${{ retiro_mensual.saldo_base|floatformat:2 }}.</p>
-  {% else %}
-    <p>Saldo disponible: <strong>${{ saldo_total|floatformat:2 }}</strong> · 8% estimado: <strong>${{ retiro_estimado|floatformat:2 }}</strong>.</p>
-    {% if retiro_habilitado and retiro_estimado > 0 and not perms.caja.add_retiromensual %}
-      <small class="muted">Solo un encargado puede confirmar el retiro mensual.</small>
-    {% elif retiro_habilitado and retiro_estimado > 0 %}
-      <form method="post" action="{% url 'retiro_mensual' %}" class="d-flex flex-wrap align-items-end monthly-withdrawal-form">
-        {% csrf_token %}
-        <div>
-          <label class="form-label" for="metodo-retiro">Medio de pago</label>
-          <select class="form-select form-select-sm" id="metodo-retiro" name="metodo" required>
-            <option value="">Elegir medio</option>
-            <option value="EFECTIVO">Efectivo</option>
-            <option value="TRANSFERENCIA">Transferencia</option>
-          </select>
-        </div>
-        <button class="btn btn-primary" type="submit">Retirar ${{ retiro_estimado|floatformat:2 }}</button>
-      </form>
-    {% elif retiro_habilitado %}
-      <small class="muted">No hay saldo positivo suficiente para registrar el retiro.</small>
-    {% else %}
-      <small class="muted">Podés confirmar este retiro desde el día 11. Al confirmarlo, se registrará como salida y reducirá el balance de caja.</small>
-    {% endif %}
-  {% endif %}
-</section>
 {% endblock %}

@@ -221,25 +221,3 @@ class Movimiento(models.Model):
     def __str__(self):
         return f"{self.get_tipo_display()} ${self.importe} ({self.get_metodo_display()})"
 
-
-class RetiroMensual(models.Model):
-    periodo = models.DateField("período", unique=True)
-    saldo_base = models.DecimalField(
-        "saldo usado para el cálculo", max_digits=12, decimal_places=2,
-        validators=[MinValueValidator(Decimal("0.01"))],
-    )
-    importe = models.DecimalField(
-        "importe retirado", max_digits=12, decimal_places=2,
-        validators=[MinValueValidator(Decimal("0.01"))],
-    )
-    movimiento = models.OneToOneField(
-        Movimiento, on_delete=models.PROTECT, related_name="retiro_mensual",
-    )
-
-    class Meta:
-        ordering = ["-periodo"]
-        verbose_name = "retiro mensual"
-        verbose_name_plural = "retiros mensuales"
-
-    def __str__(self):
-        return f"{self.periodo:%m/%Y} · ${self.importe}"

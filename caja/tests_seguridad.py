@@ -53,7 +53,6 @@ class AutenticacionTests(TestCase):
         )
         for ruta in (
             reverse("anular_venta", args=[venta.pk]),
-            reverse("retiro_mensual"),
             reverse("pagar_fiado", args=[venta.pk]),
         ):
             with self.subTest(ruta=ruta):
@@ -236,15 +235,6 @@ class PermisosTests(TestCase):
         self.client.post(reverse("anular_movimiento", args=[mov.pk]), {"motivo": "x"})
         mov.refresh_from_db()
         self.assertFalse(mov.anulado)
-
-    def test_cajero_no_puede_confirmar_retiro_mensual(self):
-        Movimiento.objects.create(
-            tipo=Movimiento.Tipo.ENTRADA, importe=Decimal("1000"),
-            metodo=Movimiento.Metodo.EFECTIVO, creado_por=self.cajero,
-        )
-        self.client.force_login(self.cajero)
-        self.client.post(reverse("retiro_mensual"), {"metodo": "EFECTIVO"})
-        self.assertFalse(Movimiento.objects.filter(tipo=Movimiento.Tipo.SALIDA).exists())
 
     def test_cajero_no_puede_editar_producto_ni_ajustar_stock(self):
         self.client.force_login(self.cajero)
